@@ -42,6 +42,21 @@ gnokey query vm/qrender \
 
 Full evidence, including balances and how to verify, is in [docs/evidence/m4-testnet.md](docs/evidence/m4-testnet.md). The seller's balance was verified at 10,000,000 ugnot after the two releases.
 
+## How to test it
+
+The site itself is read-only — there is no wallet button, so you cannot transact from the browser. That is deliberate: the brief's own cut rule is a working read-only viewer plus copy-paste `gnokey` commands instead of a broken write path. Here is how to verify the build, fastest first:
+
+1. **Read the live state, no setup.** Open the [live realm](https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1) or the [viewer](https://countersign.govmind.xyz/app/) — the four deals and their states are on chain. Or read one deal straight from the RPC:
+   ```bash
+   gnokey query vm/qrender \
+     -data "gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1:/deal/2" \
+     -remote https://rpc.onyx.testnets.gno.land:443
+   ```
+   Deal 2 reads "Refused at byte 10" with the seller hash beside the buyer's.
+2. **Run the whole flow from scratch, one command, no faucet.** `bash scripts/demo.sh` starts a local chain, deploys the realm, opens three deals, releases one, refuses one at byte 28, and reads Render back. It exits 0 and prints every transaction hash.
+3. **Run the tests.** `gno test ./...` in `realm/countersign` — 23 tests, all passing. `node --test app/hashcompare.test.mjs` — 7 tests.
+4. **Transact on testnet yourself.** Fund a key at [faucet.gno.land](https://faucet.gno.land), then use the copy-paste `gnokey` commands in "The four methods" below (Open, Release, Refund) against the live package.
+
 ## Demo video
 
 [Watch the 80-second demo](https://countersign.govmind.xyz/docs/evidence/demo-video.mp4) (captions: [demo-video.srt](docs/evidence/demo-video.srt); the video file is also in the repo at `docs/evidence/demo-video.mp4`, but GitHub serves it as a download, not a playable video — use the site link to watch it) — recorded from the live viewer on the Onyx testnet at 1920x1080, with burned-in captions and a quiet original ambient bed. No stills, no mockups: the deal list scrolling, the open-a-deal form hashing a document in the browser, the deal-2 comparison with the mismatch at byte 10 (the longest beat), the deal-1 match and receipt, the real `gnokey` calls and their real outputs, and the refund receipt. Narration is a synthetic voice; transaction hashes are shown on screen, not read aloud. The video replays transactions that already happened on chain (deal 1's release, deal 2's refusal) through the live viewer and the real terminal outputs — no new transaction is submitted on camera, and the open-a-deal form uses a fictional document. Built from the recorded frames, narration and manifest in `docs/evidence/video-v2/` (`manifest.json` + `render_demo.py` reproduce it); the full description, including limitations, is in `docs/evidence/video-v2/delivery/Description.txt`.

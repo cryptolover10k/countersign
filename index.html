@@ -73,6 +73,15 @@ No release is possible for this pair.</pre>
   </table>
   <p class="muted">Every transaction hash is verifiable on the Onyx testnet. Full evidence, balances and verify commands: <a href="docs/evidence/m4-testnet.md">docs/evidence/m4-testnet.md</a>.</p>
 
+  <h2>How to test it</h2>
+  <p>This site is read-only — there is no wallet button, so you cannot transact from the browser. That is deliberate: a working read-only viewer plus copy-paste commands beats a broken write path. To verify the build:</p>
+  <ol>
+    <li><strong>Read the live state, no setup.</strong> <a href="app/">Open the viewer</a> or the <a href="https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1">live realm</a> — the four deals and their states are on chain.</li>
+    <li><strong>Run the whole flow from scratch, one command, no faucet.</strong> <code>bash scripts/demo.sh</code> (in the <a href="https://github.com/cryptolover10k/countersign">repo</a>) starts a local chain, deploys the realm, opens three deals, releases one, refuses one at byte 28, and reads Render back. It exits 0 and prints every transaction hash.</li>
+    <li><strong>Run the tests.</strong> <code>gno test ./...</code> in <code>realm/countersign</code> — 23 tests, all passing. <code>node --test app/hashcompare.test.mjs</code> — 7 tests.</li>
+    <li><strong>Transact on testnet yourself.</strong> Fund a key at <a href="https://faucet.gno.land">faucet.gno.land</a>, then use the copy-paste <code>gnokey</code> commands in the repo README under “The four methods”.</li>
+  </ol>
+
   <h2>Four methods</h2>
   <div class="method">
     <h3><code>Open</code></h3>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<title>Countersign — escrow that proves why it refused</title>
+<meta name="description" content="Countersign is escrow that pays when the documents agree. Read-only viewer over the live Onyx realm — no wallet, no login.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="app">
+    <a class="brand" href="#/deals" aria-label="Countersign home">
+      <img class="logo" src="../assets/logo.png" alt="Countersign — escrow that pays when the documents agree">
+    </a>
+    <span class="badge" id="net-status">Reading the realm…</span>
+  </header>
+  <main id="app" aria-live="polite">
+    <p class="empty">Reading the realm…</p>
+  </main>
+  <footer>
+    <p>Countersign · Escrow that pays when the documents agree.</p>
+    <p>Realm: <span class="mono">gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1</span> · chain <span class="mono">onyx-1</span> · <a href="https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1" target="_blank" rel="noopener">view on gnoweb</a> · <a href="https://github.com/cryptolover10k/countersign" target="_blank" rel="noopener">source</a></p>
+    <p>MIT licensed. Testnet only. Actions run through <span class="mono">gnokey</span> — this viewer never holds keys or funds.</p>
+  </footer>
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+Every escrow can tell you a payment didn't happen. None of them can tell you why.
+
+A buyer opens a deal, locks five GNOT, and submits the hash of their document.
+
+Refused. The documents differ at byte ten.
+
+Buyer and seller are identical for the first ten bytes, then diverge. No release is possible for this pair.
+
+Same document, same hash — sixty-four of sixty-four bytes identical. The seller is paid, on chain, in one transaction.
+
+The receipt is on screen: five GNOT, paid, settled, and closed.
+
+This is the whole product. Not "not released" — refused, at byte ten, on chain, with the seller's hash right there next to the buyer's so anyone can check. The funds never moved.
+
+And because the refusal is a recorded transaction instead of a failed one, it stays there. A failed transaction on this chain would have been reverted and the refusal lost.
+
+And if no match ever comes, the buyer gets the money back after expiry — block height, not a clock.
+
+Countersign. Escrow that can prove why it refused to pay.

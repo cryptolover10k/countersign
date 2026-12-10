@@ -1,0 +1,26 @@
+{
+  "decode_passed": true,
+  "width": 1920,
+  "height": 1080,
+  "fps": 30.0,
+  "container_duration": 80.2,
+  "video_frames": 2406,
+  "video_duration": 80.2,
+  "black_intervals": [],
+  "audio_meter": {
+    "input_i": "-15.98",
+    "input_tp": "-1.92",
+    "input_lra": "4.30",
+    "input_thresh": "-26.62",
+    "output_i": "-15.80",
+    "output_tp": "-1.57",
+    "output_lra": "3.60",
+    "output_thresh": "-26.37",
+    "normalization_type": "dynamic",
+    "target_offset": "-0.20"
+  },
+  "privacy_and_readability": "Requires visual/source-range review, not established by decoding.",
+  "expected_duration": 80.2,
+  "duration_passed": true,
+  "caption_timing": "estimated where scene captions were not provided"
+}

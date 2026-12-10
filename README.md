@@ -42,6 +42,10 @@ gnokey query vm/qrender \
 
 Full evidence, including balances and how to verify, is in [docs/evidence/m4-testnet.md](docs/evidence/m4-testnet.md). The seller's balance was verified at 10,000,000 ugnot after the two releases.
 
+## Demo video
+
+[Watch the 80-second demo](docs/evidence/demo-video.mp4) (captions: [demo-video.srt](docs/evidence/demo-video.srt)) — recorded from the live viewer on the Onyx testnet at 1920x1080, with burned-in captions and a quiet original ambient bed. No stills, no mockups: the deal list scrolling, the open-a-deal form hashing a document in the browser, the deal-2 comparison with the mismatch at byte 10 (the longest beat), the deal-1 match and receipt, the real `gnokey` calls and their real outputs, and the refund receipt. Narration is a synthetic voice; transaction hashes are shown on screen, not read aloud. The video replays transactions that already happened on chain (deal 1's release, deal 2's refusal) through the live viewer and the real terminal outputs — no new transaction is submitted on camera, and the open-a-deal form uses a fictional document. Built from the recorded frames, narration and manifest in `docs/evidence/video-v2/` (`manifest.json` + `render_demo.py` reproduce it); the full description, including limitations, is in `docs/evidence/video-v2/delivery/Description.txt`.
+
 ## Web app — read-only viewer
 
 The viewer lives at [`app/`](app/) (deployed with the site). It reads the live deals straight from the chain — `abci_query` / `vm/qrender` against the public Onyx RPC, no wallet, no login — and falls back to a labelled snapshot of the real deals (Dec 10, 2026) if the RPC is unreachable.

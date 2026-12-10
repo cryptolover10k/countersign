@@ -6,7 +6,7 @@ site. Nothing is mocked. If a shot cannot be filmed as written, film the
 terminal instead of faking it.
 
 - Live realm: https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1
-- Site: https://countersign-cryptolover10ks-projects.vercel.app
+- Site: https://countersign.govmind.xyz
 - Repo: https://github.com/cryptolover10k/countersign
 - Evidence: `docs/evidence/m4-testnet.md` (every hash below is in it)
 

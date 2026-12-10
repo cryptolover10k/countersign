@@ -1,3 +1,5 @@
+![Countersign logo](assets/logo.png)
+
 # Countersign
 
 **Escrow that pays when the documents agree — and proves why it refused when they don't.**

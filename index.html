@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <title>Countersign — escrow that proves why it refused</title>
 <style>
-  :root { --paper: #faf7f0; --ink: #1c1a17; --muted: #6b655c; --line: #ddd5c6; --seal: #7a2e2e; }
+  :root { --paper: #faf7f0; --ink: #1c1a17; --muted: #6b655c; --line: #ddd5c6; --seal: #1d5c4b; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--paper); color: var(--ink);
     font-family: Georgia, 'Times New Roman', serif; line-height: 1.6; }
@@ -38,6 +38,7 @@
   <header>
     <img class="logo" src="assets/logo.png" alt="Countersign — escrow that pays when the documents agree">
     <p class="links">
+      <a href="app/">Open the viewer</a>
       <a href="https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1">Live realm on Onyx testnet</a>
       <a href="https://github.com/cryptolover10k/countersign">GitHub</a>
       <a href="docs/evidence/m4-testnet.md">Testnet evidence</a>
@@ -45,6 +46,8 @@
   </header>
 
   <p>A buyer opens a deal, locks funds, and submits the SHA-256 hash of their document. Payment is released to the seller only if the hash submitted through <code>Release</code> is byte-identical. If the hashes differ, nothing moves — and the refusal is recorded on chain, naming the exact byte where the two documents diverge. If no match ever comes, the buyer can refund after expiry.</p>
+
+  <p><a href="app/">Open the viewer</a> to see the live deals with the byte comparison — it reads the realm straight from the chain, no wallet needed. It hashes your document in the browser and gives you the <code>gnokey</code> command to open a deal.</p>
 
   <h2>The refusal</h2>
   <figure>

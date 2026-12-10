@@ -42,6 +42,17 @@ gnokey query vm/qrender \
 
 Full evidence, including balances and how to verify, is in [docs/evidence/m4-testnet.md](docs/evidence/m4-testnet.md). The seller's balance was verified at 10,000,000 ugnot after the two releases.
 
+## Web app — read-only viewer
+
+The viewer lives at [`app/`](app/) (deployed with the site). It reads the live deals straight from the chain — `abci_query` / `vm/qrender` against the public Onyx RPC, no wallet, no login — and falls back to a labelled snapshot of the real deals (Dec 10, 2026) if the RPC is unreachable.
+
+- **Deal list** — every deal with amount, status chip, and expiry countdown.
+- **Deal detail** — the byte comparison: both hashes in 4-byte groups, the first differing group underlined, and the count in words ("10 of 64 bytes identical"). Deal 1 also shows its refusal history: first refused at byte 28, then released with the corrected document.
+- **Open a deal** — drop a document, its SHA-256 is computed in the browser (the file never leaves the machine), pick an expiry, and the viewer gives you the `gnokey` command to open the deal.
+- **Receipt** — amount, counterparty, both hashes, block height, and transaction hash, with "Settled. This deal is closed."
+
+Signing happens in the terminal, not in the browser: there is no Adena integration, by the build brief's own cut rule — a working read-only viewer plus copy-paste `gnokey` commands beats a broken write path. The comparison logic is unit-tested independently of the realm: `node --test app/hashcompare.test.mjs` — 7 tests, all passing.
+
 ## The four methods
 
 Package: `gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1` (chain `onyx-1`). Money is 6-decimal `ugnot`; expiry is block height, never timestamps.

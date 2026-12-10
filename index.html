@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Countersign — escrow that proves why it refused</title>
+<style>
+  :root { --paper: #faf7f0; --ink: #1c1a17; --muted: #6b655c; --line: #ddd5c6; --seal: #7a2e2e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+    font-family: Georgia, 'Times New Roman', serif; line-height: 1.6; }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; }
+  header { border-bottom: 2px solid var(--ink); padding-bottom: 24px; margin-bottom: 32px; }
+  h1 { font-size: 2.6rem; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .tagline { font-size: 1.25rem; font-style: italic; margin: 0 0 16px; }
+  .links a { margin-right: 18px; }
+  a { color: var(--seal); }
+  h2 { font-size: 1.4rem; margin: 40px 0 12px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  p { margin: 0 0 14px; }
+  .muted { color: var(--muted); }
+  figure { margin: 20px 0; }
+  figure img { width: 100%; border: 1px solid var(--line); display: block; background: #fff; }
+  figcaption { font-size: 0.9rem; color: var(--muted); margin-top: 8px; font-style: italic; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-variant: small-caps; letter-spacing: 0.04em; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; }
+  pre { background: #fff; border: 1px solid var(--line); padding: 14px 16px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; }
+  .method { margin-bottom: 20px; }
+  .method h3 { margin: 0 0 4px; font-size: 1.1rem; }
+  .method h3 code { font-size: 1rem; }
+  footer { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 16px; color: var(--muted); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Countersign</h1>
+    <p class="tagline">Escrow that pays when the documents agree — and proves why it refused when they don&rsquo;t.</p>
+    <p class="links">
+      <a href="https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1">Live realm on Onyx testnet</a>
+      <a href="https://github.com/cryptolover10k/countersign">GitHub</a>
+      <a href="docs/evidence/m4-testnet.md">Testnet evidence</a>
+    </p>
+  </header>
+
+  <p>A buyer opens a deal, locks funds, and submits the SHA-256 hash of their document. Payment is released to the seller only if the hash submitted through <code>Release</code> is byte-identical. If the hashes differ, nothing moves — and the refusal is recorded on chain, naming the exact byte where the two documents diverge. If no match ever comes, the buyer can refund after expiry.</p>
+
+  <h2>The refusal</h2>
+  <figure>
+    <img src="docs/evidence/refusal.png" alt="The live realm page showing deal 2 as Refused at byte 10, deal 1 Released, deal 3 Awaiting, deal 4 Refunded">
+    <figcaption>The live realm page, 10 December 2026. Deal 2 reads &ldquo;Refused at byte 10&rdquo; — that row is the whole point of the project.</figcaption>
+  </figure>
+  <p>As the realm itself renders deal 2:</p>
+  <pre><strong>Status:</strong> Refused at byte 10
+
+<strong>Refused.</strong> The documents differ at byte 10.
+
+Buyer and seller are identical for the first 10 bytes, then diverge.
+No release is possible for this pair.</pre>
+
+  <h2>Live deals</h2>
+  <table>
+    <tr><th>Deal</th><th>Amount</th><th>State</th><th>Proof</th></tr>
+    <tr><td>1</td><td>5 GNOT</td><td>Released — refused first at byte 28, then paid</td><td class="mono">zXjUGGnrelEMNpfbrMAdsnetZpTfixbSEx/jLQRFsyg=<br>200s+A2cbvzzC9KPEOvOwagHCwNA8qLWNkwnivlHtvE=</td></tr>
+    <tr><td>2</td><td>5 GNOT</td><td>Refused at byte 10 (standing)</td><td class="mono">50OwrJxttXQsbaOcUygW0eIfiBARsNoRW0tkdqIBNWg=</td></tr>
+    <tr><td>3</td><td>5 GNOT</td><td>Awaiting</td><td class="mono">6/kOKkTceMZ/oRYoOi8apXWCkNiIjKXmVuBBuQPWO4E=</td></tr>
+    <tr><td>4</td><td>1 GNOT</td><td>Refunded after expiry</td><td class="mono">P8eMjrfx8f3o8udxCh99ky7j22uw2Ovy2YCsFrsRIbA=</td></tr>
+  </table>
+  <p class="muted">Every transaction hash is verifiable on the Onyx testnet. Full evidence, balances and verify commands: <a href="docs/evidence/m4-testnet.md">docs/evidence/m4-testnet.md</a>.</p>
+
+  <h2>Four methods</h2>
+  <div class="method">
+    <h3><code>Open</code></h3>
+    <p>Lock funds and submit the buyer&rsquo;s document hash. Validates the hash (64 lowercase hex), the expiry (1–2,592,000 blocks), and that funds are attached. Expiry is block height, never timestamps.</p>
+  </div>
+  <div class="method">
+    <h3><code>Release</code></h3>
+    <p>Only the buyer. An exact match pays the seller and returns <code>"released"</code>. A mismatch records the seller hash and the first differing byte, emits <code>ReleaseRefused</code>, and returns <code>"hashes differ at byte N"</code>. The transaction succeeds, so the refusal is on chain.</p>
+  </div>
+  <div class="method">
+    <h3><code>Refund</code></h3>
+    <p>Only the buyer, only after the expiry height has passed, only on a deal that is not already released or refunded. Returns the locked funds.</p>
+  </div>
+  <div class="method">
+    <h3><code>Render</code></h3>
+    <p>Read the realm with no wallet: <code>/</code> lists deals, <code>/deal/&lt;id&gt;</code> shows one deal with both hashes, <code>/docs</code> is the method reference.</p>
+  </div>
+  <pre>gnokey maketx call KEY -pkgpath gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1 \
+  -func Open -args "g1seller" -args "&lt;64 lowercase hex&gt;" -args "86400" \
+  -send "5000000ugnot" -gas-fee 1000000ugnot -gas-wanted 5000000 \
+  -broadcast -chainid onyx-1</pre>
+
+  <h2>Why the refusal is a return value</h2>
+  <p>The first version of this realm recorded the refusal and then panicked. That passed <code>gno test</code>, but on Onyx a failed transaction has its writes reverted — the refused release left the deal untouched. A transaction that fails cannot record why it failed, so the refusal is now an ordinary successful transaction. The superseded deployment and the on-chain proof are in the <a href="docs/evidence/m4-testnet.md">evidence file</a>.</p>
+
+  <h2>Limitations</h2>
+  <p>Testnet only. The seller never signs: the buyer submits the seller hash through <code>Release</code>. No partial or milestone release, no disputes, no admin. One currency (<code>ugnot</code>), one chain (Onyx testnet). Gnoweb on Onyx serves the realm home page; its sub-paths currently return &ldquo;Package not found&rdquo; in a browser — read them through <code>qrender</code> until that is fixed upstream.</p>
+
+  <footer>
+    <p>MIT licensed. Testnet only. Built with Gno v1.8.1; 23 tests, all passing. <a href="https://github.com/cryptolover10k/countersign">github.com/cryptolover10k/countersign</a></p>
+  </footer>
+</main>
+</body>
+</html>

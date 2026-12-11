@@ -39,29 +39,39 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PKGDIR="${PKGDIR:-$SCRIPT_DIR/../realm/countersign}"
-PKGPATH="gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1"
+PKGPATH="gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2"
 CHAINID="dev"
 RPC="127.0.0.1:27657"
 WEB="127.0.0.1:18888"
 KEY="countersign-demo"
 KEY_PASSWORD="demo"
-# The seller never signs in this version: the buyer submits the seller hash
-# through Release. Any address works as the seller parameter.
-SELLER="g1wfjkx6tsd9jkuap3ta047h6lta047h6lkk20gv"
+# v2: Release is called by the seller, who submits their hash and claims
+# payment on a match. So the demo needs a second throwaway key for the
+# seller, funded on the local chain for gas.
+SELLER_KEY="countersign-demo-seller"
+SELLER_PASSWORD="demo"
 KEEP_RUNNING="${KEEP_RUNNING:-1}"
 WORKDIR="${WORKDIR:-$(mktemp -d /tmp/countersign-gnodev.XXXXXX)}"
 
 hash_of() { printf '%s' "$1" | sha256sum | cut -d' ' -f1; }
 wrong_at() { python3 -c "h='$1'; i=$2; print(h[:i]+('1' if h[i]!='1' else '2')+h[i+1:])"; }
 
-# --- 0. demo key (throwaway; funded only on the local chain) ----------------
+# --- 0. demo keys (throwaway; funded only on the local chain) ---------------
 if ! gnokey list 2>/dev/null | grep -q " $KEY "; then
   echo "== creating throwaway key $KEY =="
   printf '%s\n%s\n' "$KEY_PASSWORD" "$KEY_PASSWORD" \
     | gnokey add "$KEY" -nobackup -insecure-password-stdin >/dev/null
 fi
-BUYER="$(gnokey list 2>/dev/null | grep " $KEY " | sed -n 's/.*addr: \(g1[0-9a-z]*\).*/\1/p' | head -n 1)"
+if ! gnokey list 2>/dev/null | grep -q " $SELLER_KEY "; then
+  echo "== creating throwaway key $SELLER_KEY =="
+  printf '%s\n%s\n' "$SELLER_PASSWORD" "$SELLER_PASSWORD" \
+    | gnokey add "$SELLER_KEY" -nobackup -insecure-password-stdin >/dev/null
+fi
+key_addr() { gnokey list 2>/dev/null | grep " $1 " | sed -n 's/.*addr: \(g1[0-9a-z]*\).*/\1/p' | head -n 1; }
+BUYER="$(key_addr "$KEY")"
+SELLER="$(key_addr "$SELLER_KEY")"
 echo "buyer (demo key): $BUYER"
+echo "seller (demo seller key): $SELLER"
 
 # --- 1. start gnodev ---------------------------------------------------------
 mkdir -p "$WORKDIR"
@@ -74,6 +84,7 @@ gnodev local \
   -chain-id "$CHAINID" \
   -no-watch \
   -add-account "$BUYER=100000000000ugnot" \
+  -add-account "$SELLER=10000000000ugnot" \
   > "$WORKDIR/gnodev.log" 2>&1 &
 GNODEV_PID=$!
 cleanup() {
@@ -104,9 +115,18 @@ if ! curl -s -m 2 "http://$RPC/status" | grep -q "latest_block_height"; then
 fi
 
 call() {
-  # Runs a maketx call and prints the whole output; the caller greps the hash.
+  # Runs a maketx call as the buyer and prints the whole output; the caller
+  # greps the hash.
   printf '%s\n' "$KEY_PASSWORD" \
     | gnokey maketx call "$KEY" -pkgpath "$PKGPATH" \
+      -gas-fee 1000000ugnot -gas-wanted 5000000 \
+      -broadcast -chainid "$CHAINID" -remote "http://$RPC" \
+      -insecure-password-stdin "$@"
+}
+callSeller() {
+  # Same, as the seller (v2: Release is seller-called).
+  printf '%s\n' "$SELLER_PASSWORD" \
+    | gnokey maketx call "$SELLER_KEY" -pkgpath "$PKGPATH" \
       -gas-fee 1000000ugnot -gas-wanted 5000000 \
       -broadcast -chainid "$CHAINID" -remote "http://$RPC" \
       -insecure-password-stdin "$@"
@@ -135,8 +155,8 @@ echo "== deal 1: open (5 GNOT) =="
 OUT="$(call -func Open -args "$SELLER" -args "$H1" -args "86400" -send "5000000ugnot")"
 echo "$OUT"
 OPEN1_TX="$(echo "$OUT" | txhash)"
-echo "== deal 1: release with the matching hash =="
-OUT="$(call -func Release -args "1" -args "$H1")"
+echo "== deal 1: seller releases with the matching hash =="
+OUT="$(callSeller -func Release -args "1" -args "$H1")"
 echo "$OUT"
 RELEASE1_TX="$(echo "$OUT" | txhash)"
 
@@ -147,9 +167,9 @@ OUT="$(call -func Open -args "$SELLER" -args "$H2" -args "86400" -send "5000000u
 echo "$OUT"
 OPEN2_TX="$(echo "$OUT" | txhash)"
 WRONG2="$(wrong_at "$H2" 28)"
-echo "== deal 2: release with a hash differing at byte 28 =="
+echo "== deal 2: seller releases with a hash differing at byte 28 =="
 echo "   submitted: $WRONG2"
-OUT="$(call -func Release -args "2" -args "$WRONG2")"
+OUT="$(callSeller -func Release -args "2" -args "$WRONG2")"
 echo "$OUT"
 REFUSE2_TX="$(echo "$OUT" | txhash)"
 

@@ -14,14 +14,14 @@
 #   - the key password on stdin (the command reads it once)
 #
 # Usage:
-#   KEY=countersign-deployer PKGPATH=gno.land/r/.../countersign/v1 \
+#   KEY=countersign-deployer PKGPATH=gno.land/r/.../countersign/v2 \
 #     REMOTE=http://127.0.0.1:26657 ./scripts/deploy.sh < password.txt
 set -euo pipefail
 
 export PATH="$HOME/.gno/bin:$PATH"
 
 KEY="${KEY:-countersign-deployer}"
-PKGPATH="${PKGPATH:-gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1}"
+PKGPATH="${PKGPATH:-gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2}"
 PKGDIR="${PKGDIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../realm/countersign" && pwd)}"
 REMOTE="${REMOTE:-http://127.0.0.1:26657}"
 CHAINID="${CHAINID:-onyx-1}"
@@ -31,7 +31,7 @@ CHAINID="${CHAINID:-onyx-1}"
 # 127.0.0.1:26657 (see rpc-relay.py). Any machine with direct egress can use
 # https://rpc.onyx.testnets.gno.land:443 instead.
 #
-# Gas: deploying this realm uses ~41M gas. The 5M gas-wanted in the
+# Gas: deploying this realm uses ~43M gas. The 5M gas-wanted in the
 # getting-started docs fails; 50M wanted with a 100000ugnot fee works.
 echo "Deploying $PKGDIR as $PKGPATH on $CHAINID (key $KEY, remote $REMOTE)"
 gnokey maketx addpkg "$KEY" \

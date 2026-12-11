@@ -1,15 +1,15 @@
 // Countersign web app — read-only viewer over the live Onyx realm.
 // No wallet, no server: all state is read from the chain via the public
 // Onyx RPC (abci_query / vm/qrender). If the RPC is unreachable, the app
-// falls back to a labelled snapshot of the real deals from Dec 10, 2026.
+// falls back to a labelled snapshot of the real v2 deals from Dec 12, 2026.
 // Actions are copy-paste gnokey commands (UI-UX.md §9 allowed cut: no Adena).
 import { compareHashes } from './hashcompare.js';
 
-const PKGPATH = 'gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1';
+const PKGPATH = 'gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2';
 const RPC = 'https://rpc.onyx.testnets.gno.land:443';
-const GNOWEB = 'https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1';
+const GNOWEB = 'https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2';
 const CHAIN_ID = 'onyx-1';
-const SEED_HEIGHT = 1752114; // height at the last verified check, Dec 10 2026
+const SEED_HEIGHT = 1793075; // height at the last verified check, Dec 12 2026
 
 // Seeded snapshot of the real live deals (docs/evidence/m4-testnet.md).
 // Used when the RPC is unreachable, and as the source of transaction hashes
@@ -19,44 +19,44 @@ const SEED = [
     id: 1, amountUgnot: 5000000, amount: '5 GNOT', status: 'Released', kind: 'released',
     buyer: 'g1md3dajjctt74kwahhnl6l475g328jws4zdexup',
     seller: 'g1un2pkcrt45gj6d5j9rw3xdka60h9j8ae344lqe',
-    expiryHeight: 1838472,
+    expiryHeight: 1879447,
     buyerHash: '5e03357c6b273231266c9c90bfdcef07462583a633dbca474af466947b4ae1b5',
     sellerHash: '5e03357c6b273231266c9c90bfdcef07462583a633dbca474af466947b4ae1b5',
     refusedHash: '5e03357c6b273231266c9c90bfdc1f07462583a633dbca474af466947b4ae1b5',
-    firstDiff: 28, releasedAt: 1752077,
-    openTx: 'iRfCNbLDG5IRO9NFdR4EEEn3uL/hDaNJ954DMQgF+cE=', openHeight: 1752072,
-    refusalTx: 'zXjUGGnrelEMNpfbrMAdsnetZpTfixbSEx/jLQRFsyg=', refusalHeight: 1752074,
-    releaseTx: '200s+A2cbvzzC9KPEOvOwagHCwNA8qLWNkwnivlHtvE=', releaseHeight: 1752077,
+    firstDiff: 28, releasedAt: 1793059,
+    openTx: 'uOXKW6EAUFmyz8Gt+4lJO2Zpgi81A1l4FwxmkOia9v0=', openHeight: 1793047,
+    refusalTx: '2uWw/ARaV34cVh6Y83eutSqCbMvSOmyrIr9l2DJz3Is=', refusalHeight: 1793055,
+    releaseTx: 'UOygsmhQUZVvBVjJb5DU3tyizqmIFVHG7km+H4lsrOE=', releaseHeight: 1793059,
   },
   {
     id: 2, amountUgnot: 5000000, amount: '5 GNOT', status: 'Refused at byte 10', kind: 'refused',
     buyer: 'g1md3dajjctt74kwahhnl6l475g328jws4zdexup',
     seller: 'g1un2pkcrt45gj6d5j9rw3xdka60h9j8ae344lqe',
-    expiryHeight: 1838479,
+    expiryHeight: 1879449,
     buyerHash: '8cea3d2949b7eba2ad0f68985c27690036a292a00f3200a80f478dca76e8d1ef',
     sellerHash: '8cea3d294907eba2ad0f68985c27690036a292a00f3200a80f478dca76e8d1ef',
     firstDiff: 10,
-    openTx: 'a42IJI9m0VxKn37QLqvV50LVPbWzMhSxhnXj37R66Zc=', openHeight: 1752079,
-    refusalTx: '50OwrJxttXQsbaOcUygW0eIfiBARsNoRW0tkdqIBNWg=', refusalHeight: 1752080,
+    openTx: 'HZ8deQy+JPDNcdHQ7O9y/ZcY8QVYOTM5wtpHK2bmJnA=', openHeight: 1793049,
+    refusalTx: '+9Hh3nnNcxWtZ7tvHKa5KQ26+b7zfL8qyoMwiPZWH8M=', refusalHeight: 1793056,
   },
   {
     id: 3, amountUgnot: 5000000, amount: '5 GNOT', status: 'Awaiting', kind: 'awaiting',
     buyer: 'g1md3dajjctt74kwahhnl6l475g328jws4zdexup',
     seller: 'g1un2pkcrt45gj6d5j9rw3xdka60h9j8ae344lqe',
-    expiryHeight: 1838482,
+    expiryHeight: 1879450,
     buyerHash: 'db4c6b451baedba1e24ed9d899584fc11640984e40103a22b1d8c2c6033bdc36',
     sellerHash: '',
-    openTx: '6/kOKkTceMZ/oRYoOi8apXWCkNiIjKXmVuBBuQPWO4E=', openHeight: 1752082,
+    openTx: '21lxWg3CTJeZVMfW4ALpdiMZE/W+joHKfwv2srDR66I=', openHeight: 1793050,
   },
   {
     id: 4, amountUgnot: 1000000, amount: '1 GNOT', status: 'Refunded', kind: 'refunded',
     buyer: 'g1md3dajjctt74kwahhnl6l475g328jws4zdexup',
     seller: 'g1un2pkcrt45gj6d5j9rw3xdka60h9j8ae344lqe',
-    expiryHeight: 1752106,
+    expiryHeight: 1793072,
     buyerHash: 'a936f5d6c78af4d8eb0f12322d1177c57dae39cd994afb298b695fc137d1a05e',
     sellerHash: '',
-    openTx: 'NnUjsMUfG406WRclQlyPm8TjTqNJHr/yFtkQ5ND7eZI=', openHeight: 1752086,
-    refundTx: 'P8eMjrfx8f3o8udxCh99ky7j22uw2Ovy2YCsFrsRIbA=', refundHeight: 1752114,
+    openTx: 'y1au/uBhR6zT0v3G/GJjokd1LlpTuYqpVjZ9RYd6LSo=', openHeight: 1793052,
+    refundTx: 'fvMsuZyhrRWKjUhg4h5zYAzIeSuffpEhPxXQciNCmUA=', refundHeight: 1793075,
   },
 ];
 const SEED_BY_ID = Object.fromEntries(SEED.map((d) => [d.id, d]));
@@ -130,7 +130,11 @@ async function loadDeals() {
     try {
       const d = parseDeal(await rpcRender(`/deal/${row.id}`));
       const seed = SEED_BY_ID[row.id] || {};
-      deals.push({ ...seed, ...d, id: row.id, amountUgnot: seed.amountUgnot ?? null });
+      const merged = { ...seed, ...d, id: row.id, amountUgnot: seed.amountUgnot ?? null };
+      // The live parse only knows firstDiff for refused deals; for a released
+      // deal the refusal history (hash + byte) comes from the seed, so keep it.
+      if (merged.kind !== 'refused' && seed.firstDiff != null) merged.firstDiff = seed.firstDiff;
+      deals.push(merged);
     } catch {
       if (SEED_BY_ID[row.id]) deals.push(SEED_BY_ID[row.id]);
     }
@@ -216,7 +220,7 @@ async function init() {
   state.loading = false;
   netBadge.textContent = state.live
     ? `Live · Onyx testnet · height ${state.height.toLocaleString()}`
-    : `Snapshot · Dec 10, 2026 · live data unavailable`;
+    : `Snapshot · Dec 12, 2026 · live data unavailable`;
   netBadge.className = 'badge ' + (state.live ? 'live' : 'snap');
   render();
 }
@@ -425,7 +429,7 @@ function renderDeal(id) {
           <h3>Release ${d.amount}?</h3>
           <p>This sends the locked amount to <span class="mono">${d.seller}</span> and closes the deal. It cannot be undone. If the hash differs, no money moves and the refusal is recorded with the first differing byte.</p>
           ${cmdBlock(cmd)}
-          <p class="small">Replace <span class="mono">YOUR_KEY</span> with the buyer's gnokey key name.</p>
+          <p class="small">Replace <span class="mono">YOUR_KEY</span> with the seller's gnokey key name.</p>
         </div>`;
     });
   }

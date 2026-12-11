@@ -5,6 +5,12 @@
 // buyer is refunded after expiry. A refused release records the seller hash
 // and the first differing byte on chain.
 //
+// v2: Release is called by the SELLER, who submits the hash of the document
+// they delivered and claims payment on a match. v1 had the buyer submit
+// both hashes, so the seller had no agency in the deal; v2 is the escrow
+// flow the brief originally described (buyer opens, seller claims,
+// buyer refunds after expiry if nothing is delivered).
+//
 // Four public methods only: Open, Release, Refund, Render.
 // Expiry is a block height, never a timestamp.
 // Amounts are 6-decimal ugnot; 1 GNOT = 1,000,000 ugnot.
@@ -161,8 +167,9 @@ func Open(cur realm, seller address, buyerHash string, expiryBlocks int64) {
 }
 
 // Release pays the seller if the submitted hash is byte-identical to the
-// buyer's hash. The caller must be the buyer. It returns "released" on
-// success, or "hashes differ at byte N" on a refusal.
+// buyer's hash. The caller must be the seller: the seller submits the hash
+// of what they delivered and claims payment on a match. It returns
+// "released" on success, or "hashes differ at byte N" on a refusal.
 //
 // The refusal is a RETURN VALUE, not a panic, by design. The first version
 // of this realm recorded the refusal and then panicked; that passed `gno
@@ -173,13 +180,13 @@ func Open(cur realm, seller address, buyerHash string, expiryBlocks int64) {
 // failed. So a refusal is now an ordinary successful transaction that
 // records the seller hash and the first differing byte on the deal, emits
 // a ReleaseRefused event, and returns the reason. A refused deal stays
-// open: the buyer may retry Release with a different hash, or refund
-// after expiry.
+// open: the seller may retry Release with the correct hash, or the buyer
+// may refund after expiry.
 func Release(cur realm, id uint64, sellerHash string) string {
 	d := getDeal(id)
 	caller := cur.Previous().Address()
-	if caller != d.Buyer {
-		panic("only the buyer can release")
+	if caller != d.Seller {
+		panic("only the seller can release")
 	}
 	if d.Status == Released || d.Status == Refunded {
 		panic("deal is already closed")

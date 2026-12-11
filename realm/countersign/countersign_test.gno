@@ -31,7 +31,7 @@ const testAmount = 120000000 // 120 GNOT in ugnot
 
 // realmPkgPath is this realm's package path. It must match the module in
 // gnomod.toml; the realm's address is derived from it.
-const realmPkgPath = "gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1"
+const realmPkgPath = "gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2"
 
 // realmAddr is this realm's address under test.
 func realmAddr() address {
@@ -219,8 +219,13 @@ func TestRelease_WrongCaller(cur realm, t *testing.T) {
 	resetState()
 	testing.SetRealm(testing.NewUserRealm(buyerAddr))
 	openTestDeal(cur, t)
-	testing.SetRealm(testing.NewUserRealm(sellerAddr))
-	expectAbort(t, "only the buyer can release", func() {
+	// v2: only the seller can release. The buyer calling Release aborts.
+	expectAbort(t, "only the seller can release", func() {
+		Release(cross(cur), 1, hashA())
+	})
+	// So does a third party.
+	testing.SetRealm(testing.NewUserRealm(otherAddr))
+	expectAbort(t, "only the seller can release", func() {
 		Release(cross(cur), 1, hashA())
 	})
 }
@@ -229,6 +234,8 @@ func TestRelease_RefusedPersistsState(cur realm, t *testing.T) {
 	resetState()
 	testing.SetRealm(testing.NewUserRealm(buyerAddr))
 	openTestDeal(cur, t)
+	// v2: the seller submits their hash.
+	testing.SetRealm(testing.NewUserRealm(sellerAddr))
 	// Seller hash differs from the buyer hash at byte 28 only.
 	sellerHash := hashWithDiff(28, "b")
 	// A refusal is a return value, not a panic: the transaction succeeds
@@ -255,6 +262,8 @@ func TestRelease_SuccessMovesFunds(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(buyerAddr))
 	fundRealm()
 	openTestDeal(cur, t)
+	// v2: the seller submits the matching hash and claims payment.
+	testing.SetRealm(testing.NewUserRealm(sellerAddr))
 	b := readonlyBanker()
 	if got := b.GetCoin(sellerAddr, "ugnot"); got != 0 {
 		t.Fatalf("seller balance before release = %d, want 0", got)
@@ -282,6 +291,7 @@ func TestRelease_DoubleRelease(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(buyerAddr))
 	fundRealm()
 	openTestDeal(cur, t)
+	testing.SetRealm(testing.NewUserRealm(sellerAddr))
 	Release(cross(cur), 1, hashA())
 	expectAbort(t, "deal is already closed", func() {
 		Release(cross(cur), 1, hashA())
@@ -331,8 +341,10 @@ func TestRefund_OnReleasedDeal(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(buyerAddr))
 	fundRealm()
 	openTestDeal(cur, t)
+	testing.SetRealm(testing.NewUserRealm(sellerAddr))
 	Release(cross(cur), 1, hashA())
 	testing.SetHeight(87401)
+	testing.SetRealm(testing.NewUserRealm(buyerAddr))
 	expectAbort(t, "deal is already closed", func() {
 		Refund(cross(cur), 1)
 	})
@@ -407,6 +419,7 @@ func TestRender_RefusedDeal(cur realm, t *testing.T) {
 	resetState()
 	testing.SetRealm(testing.NewUserRealm(buyerAddr))
 	openTestDeal(cur, t)
+	testing.SetRealm(testing.NewUserRealm(sellerAddr))
 	if got := Release(cross(cur), 1, hashWithDiff(28, "b")); got != "hashes differ at byte 28" {
 		t.Fatalf("Release returned %q, want %q", got, "hashes differ at byte 28")
 	}
@@ -424,6 +437,7 @@ func TestRender_ReleasedDeal(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(buyerAddr))
 	fundRealm()
 	openTestDeal(cur, t)
+	testing.SetRealm(testing.NewUserRealm(sellerAddr))
 	Release(cross(cur), 1, hashA())
 	out := Render("/deal/1")
 	if !strings.Contains(out, "**Status:** Released") {

@@ -1,12 +1,7 @@
 Countersign — escrow that can prove why it refused to pay
-https://countersign.govmind.xyz
 
-An 80-second demo, recorded from the live app on the Onyx testnet: a buyer opens a deal and locks 5 GNOT, a matching document releases the funds, and a mismatched document is refused at byte 10 — recorded on chain with the seller's hash, so anyone can check it. A refund after expiry closes the loop.
-
-Live realm: https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1
-Source: https://github.com/cryptolover10k/countersign
-Evidence (transaction hashes, balances, verify commands): https://github.com/cryptolover10k/countersign/blob/main/docs/evidence/m4-testnet.md
+An 80-second demo, recorded from the live app on the Onyx testnet: a buyer opens a deal and locks 5 GNOT, a matching document releases the funds, and a mismatched document is refused at byte 10 — recorded on chain with the seller's hash, so anyone can check it. A refund after expiry closes the loop. In this version the seller submits their own document hash through Release and claims payment on a match.
 
 Narration is a synthetic voice. Music is an original ambient bed generated for this video (no licensed music). Captions are burned in and included as a separate .srt file.
 
-Limitations, stated plainly: the demo replays transactions that already happened on the Onyx testnet (deal 1's release and deal 2's refusal) through the live viewer and the real terminal outputs — no new transaction is submitted on camera. The open-a-deal form is shown with a fictional document, hashed in the browser; nothing is submitted. The realm's gnoweb sub-paths (/deal/<id>, /docs) return 404 in a browser, so deal detail is shown through the viewer and the terminal, not gnoweb. All four deals, hashes and transaction IDs are real and verifiable from the evidence file above.
+Limitations, stated plainly: the demo replays transactions that already happened on the Onyx testnet (deal 1's release and deal 2's refusal) through the live viewer and the real terminal outputs — no new transaction is submitted on camera. The open-a-deal form is shown with a fictional document, hashed in the browser; nothing is submitted. The realm's gnoweb sub-paths (deal pages and /docs) return 404 in a browser, so deal detail is shown through the viewer and the terminal, not gnoweb. All four deals, hashes and transaction IDs are real and verifiable from the evidence file in the project repo.

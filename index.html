@@ -40,13 +40,13 @@
     <p class="links">
       <a href="app/">Open the viewer</a>
       <a href="docs/evidence/demo-video.mp4">Watch the demo (80s)</a>
-      <a href="https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1">Live realm on Onyx testnet</a>
+      <a href="https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2">Live realm on Onyx testnet</a>
       <a href="https://github.com/cryptolover10k/countersign">GitHub</a>
       <a href="docs/evidence/m4-testnet.md">Testnet evidence</a>
     </p>
   </header>
 
-  <p>A buyer opens a deal, locks funds, and submits the SHA-256 hash of their document. Payment is released to the seller only if the hash submitted through <code>Release</code> is byte-identical. If the hashes differ, nothing moves — and the refusal is recorded on chain, naming the exact byte where the two documents diverge. If no match ever comes, the buyer can refund after expiry.</p>
+  <p>A buyer opens a deal, locks funds, and submits the SHA-256 hash of their document. The seller then submits the hash of the document they delivered through <code>Release</code>; payment is released only if it is byte-identical to the buyer's hash. If the hashes differ, nothing moves — and the refusal is recorded on chain, naming the exact byte where the two documents diverge. If no match ever comes, the buyer can refund after expiry.</p>
 
   <p><a href="app/">Open the viewer</a> to see the live deals with the byte comparison — it reads the realm straight from the chain, no wallet needed. It hashes your document in the browser and gives you the <code>gnokey</code> command to open a deal.</p>
 
@@ -66,17 +66,17 @@ No release is possible for this pair.</pre>
   <h2>Live deals</h2>
   <table>
     <tr><th>Deal</th><th>Amount</th><th>State</th><th>Proof</th></tr>
-    <tr><td>1</td><td>5 GNOT</td><td>Released — refused first at byte 28, then paid</td><td class="mono">zXjUGGnrelEMNpfbrMAdsnetZpTfixbSEx/jLQRFsyg=<br>200s+A2cbvzzC9KPEOvOwagHCwNA8qLWNkwnivlHtvE=</td></tr>
-    <tr><td>2</td><td>5 GNOT</td><td>Refused at byte 10 (standing)</td><td class="mono">50OwrJxttXQsbaOcUygW0eIfiBARsNoRW0tkdqIBNWg=</td></tr>
-    <tr><td>3</td><td>5 GNOT</td><td>Awaiting</td><td class="mono">6/kOKkTceMZ/oRYoOi8apXWCkNiIjKXmVuBBuQPWO4E=</td></tr>
-    <tr><td>4</td><td>1 GNOT</td><td>Refunded after expiry</td><td class="mono">P8eMjrfx8f3o8udxCh99ky7j22uw2Ovy2YCsFrsRIbA=</td></tr>
+    <tr><td>1</td><td>5 GNOT</td><td>Released — refused first at byte 28, then paid</td><td class="mono">2uWw/ARaV34cVh6Y83eutSqCbMvSOmyrIr9l2DJz3Is=<br>UOygsmhQUZVvBVjJb5DU3tyizqmIFVHG7km+H4lsrOE=</td></tr>
+    <tr><td>2</td><td>5 GNOT</td><td>Refused at byte 10 (standing)</td><td class="mono">+9Hh3nnNcxWtZ7tvHKa5KQ26+b7zfL8qyoMwiPZWH8M=</td></tr>
+    <tr><td>3</td><td>5 GNOT</td><td>Awaiting</td><td class="mono">21lxWg3CTJeZVMfW4ALpdiMZE/W+joHKfwv2srDR66I=</td></tr>
+    <tr><td>4</td><td>1 GNOT</td><td>Refunded after expiry</td><td class="mono">fvMsuZyhrRWKjUhg4h5zYAzIeSuffpEhPxXQciNCmUA=</td></tr>
   </table>
   <p class="muted">Every transaction hash is verifiable on the Onyx testnet. Full evidence, balances and verify commands: <a href="docs/evidence/m4-testnet.md">docs/evidence/m4-testnet.md</a>.</p>
 
   <h2>How to test it</h2>
   <p>This site is read-only — there is no wallet button, so you cannot transact from the browser. That is deliberate: a working read-only viewer plus copy-paste commands beats a broken write path. To verify the build:</p>
   <ol>
-    <li><strong>Read the live state, no setup.</strong> <a href="app/">Open the viewer</a> or the <a href="https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1">live realm</a> — the four deals and their states are on chain.</li>
+    <li><strong>Read the live state, no setup.</strong> <a href="app/">Open the viewer</a> or the <a href="https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2">live realm</a> — the four deals and their states are on chain.</li>
     <li><strong>Run the whole flow from scratch, one command, no faucet.</strong> <code>bash scripts/demo.sh</code> (in the <a href="https://github.com/cryptolover10k/countersign">repo</a>) starts a local chain, deploys the realm, opens three deals, releases one, refuses one at byte 28, and reads Render back. It exits 0 and prints every transaction hash.</li>
     <li><strong>Run the tests.</strong> <code>gno test ./...</code> in <code>realm/countersign</code> — 23 tests, all passing. <code>node --test app/hashcompare.test.mjs</code> — 7 tests.</li>
     <li><strong>Transact on testnet yourself.</strong> Fund a key at <a href="https://faucet.gno.land">faucet.gno.land</a>, then use the copy-paste <code>gnokey</code> commands in the repo README under “The four methods”.</li>
@@ -89,7 +89,7 @@ No release is possible for this pair.</pre>
   </div>
   <div class="method">
     <h3><code>Release</code></h3>
-    <p>Only the buyer. An exact match pays the seller and returns <code>"released"</code>. A mismatch records the seller hash and the first differing byte, emits <code>ReleaseRefused</code>, and returns <code>"hashes differ at byte N"</code>. The transaction succeeds, so the refusal is on chain.</p>
+    <p>Only the seller — the seller submits their hash and claims payment on a match. An exact match pays the seller and returns <code>"released"</code>. A mismatch records the seller hash and the first differing byte, emits <code>ReleaseRefused</code>, and returns <code>"hashes differ at byte N"</code>. The transaction succeeds, so the refusal is on chain.</p>
   </div>
   <div class="method">
     <h3><code>Refund</code></h3>
@@ -99,7 +99,7 @@ No release is possible for this pair.</pre>
     <h3><code>Render</code></h3>
     <p>Read the realm with no wallet: <code>/</code> lists deals, <code>/deal/&lt;id&gt;</code> shows one deal with both hashes, <code>/docs</code> is the method reference.</p>
   </div>
-  <pre>gnokey maketx call KEY -pkgpath gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1 \
+  <pre>gnokey maketx call KEY -pkgpath gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2 \
   -func Open -args "g1seller" -args "&lt;64 lowercase hex&gt;" -args "86400" \
   -send "5000000ugnot" -gas-fee 1000000ugnot -gas-wanted 5000000 \
   -broadcast -chainid onyx-1</pre>

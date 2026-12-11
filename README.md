@@ -4,11 +4,11 @@
 
 **Escrow that pays when the documents agree — and proves why it refused when they don't.**
 
-Live on Onyx testnet: [gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1](https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1)
+Live on Onyx testnet: [gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2](https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2)
 
 ## How it works
 
-A buyer opens a deal, locks funds, and submits the SHA-256 hash of their document. Payment is released to the seller only if the hash submitted through `Release` is byte-identical. If the hashes differ, nothing moves — and the refusal is recorded on chain, naming the exact byte where the two documents diverge. If no match ever comes, the buyer can refund after expiry.
+A buyer opens a deal, locks funds, and submits the SHA-256 hash of their document. The seller then submits the hash of the document they delivered through `Release`; payment is released only if it is byte-identical to the buyer's hash. If the hashes differ, nothing moves — and the refusal is recorded on chain, naming the exact byte where the two documents diverge. If no match ever comes, the buyer can refund after expiry.
 
 ![The live realm page: deal 2 shows "Refused at byte 10", deal 1 Released, deal 3 Awaiting, deal 4 Refunded](docs/evidence/refusal.png)
 
@@ -27,7 +27,7 @@ That text is the realm's `Render` output, read back from chain with:
 
 ```bash
 gnokey query vm/qrender \
-  -data "gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1:/deal/2" \
+  -data "gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2:/deal/2" \
   -remote https://rpc.onyx.testnets.gno.land:443
 ```
 
@@ -35,21 +35,21 @@ gnokey query vm/qrender \
 
 | Deal | Amount | State | Proof |
 |------|--------|-------|-------|
-| 1 | 5 GNOT | Released — refused first at byte 28, then paid | Refusal `zXjUGGnrelEMNpfbrMAdsnetZpTfixbSEx/jLQRFsyg=` (@1752074); release `200s+A2cbvzzC9KPEOvOwagHCwNA8qLWNkwnivlHtvE=` (@1752077) |
-| 2 | 5 GNOT | Refused at byte 10 (standing) | `50OwrJxttXQsbaOcUygW0eIfiBARsNoRW0tkdqIBNWg=` (@1752080) |
-| 3 | 5 GNOT | Awaiting | Open `6/kOKkTceMZ/oRYoOi8apXWCkNiIjKXmVuBBuQPWO4E=` (@1752082) |
-| 4 | 1 GNOT | Refunded after expiry | `P8eMjrfx8f3o8udxCh99ky7j22uw2Ovy2YCsFrsRIbA=` (@1752114) |
+| 1 | 5 GNOT | Released — refused first at byte 28, then paid | Refusal `2uWw/ARaV34cVh6Y83eutSqCbMvSOmyrIr9l2DJz3Is=` (@1793055); release `UOygsmhQUZVvBVjJb5DU3tyizqmIFVHG7km+H4lsrOE=` (@1793059) |
+| 2 | 5 GNOT | Refused at byte 10 (standing) | `+9Hh3nnNcxWtZ7tvHKa5KQ26+b7zfL8qyoMwiPZWH8M=` (@1793056) |
+| 3 | 5 GNOT | Awaiting | Open `21lxWg3CTJeZVMfW4ALpdiMZE/W+joHKfwv2srDR66I=` (@1793050) |
+| 4 | 1 GNOT | Refunded after expiry | `fvMsuZyhrRWKjUhg4h5zYAzIeSuffpEhPxXQciNCmUA=` (@1793075) |
 
-Full evidence, including balances and how to verify, is in [docs/evidence/m4-testnet.md](docs/evidence/m4-testnet.md). The seller's balance was verified at 10,000,000 ugnot after the two releases.
+Full evidence, including balances and how to verify, is in [docs/evidence/m4-testnet.md](docs/evidence/m4-testnet.md). The seller's balance was verified at 11,981,400 ugnot after the v2 release (10,000,000 from the v0+v1 releases, plus 5 GNOT, minus gas on the three seller-signed `Release` calls).
 
 ## How to test it
 
 The site itself is read-only — there is no wallet button, so you cannot transact from the browser. That is deliberate: the brief's own cut rule is a working read-only viewer plus copy-paste `gnokey` commands instead of a broken write path. Here is how to verify the build, fastest first:
 
-1. **Read the live state, no setup.** Open the [live realm](https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1) or the [viewer](https://countersign.govmind.xyz/app/) — the four deals and their states are on chain. Or read one deal straight from the RPC:
+1. **Read the live state, no setup.** Open the [live realm](https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2) or the [viewer](https://countersign.govmind.xyz/app/) — the four deals and their states are on chain. Or read one deal straight from the RPC:
    ```bash
    gnokey query vm/qrender \
-     -data "gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1:/deal/2" \
+     -data "gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2:/deal/2" \
      -remote https://rpc.onyx.testnets.gno.land:443
    ```
    Deal 2 reads "Refused at byte 10" with the seller hash beside the buyer's.
@@ -63,7 +63,7 @@ The site itself is read-only — there is no wallet button, so you cannot transa
 
 ## Web app — read-only viewer
 
-The viewer lives at [`app/`](app/) (deployed with the site). It reads the live deals straight from the chain — `abci_query` / `vm/qrender` against the public Onyx RPC, no wallet, no login — and falls back to a labelled snapshot of the real deals (Dec 10, 2026) if the RPC is unreachable.
+The viewer lives at [`app/`](app/) (deployed with the site). It reads the live deals straight from the chain — `abci_query` / `vm/qrender` against the public Onyx RPC, no wallet, no login — and falls back to a labelled snapshot of the real deals (Dec 12, 2026) if the RPC is unreachable.
 
 - **Deal list** — every deal with amount, status chip, and expiry countdown.
 - **Deal detail** — the byte comparison: both hashes in 4-byte groups, the first differing group underlined, and the count in words ("10 of 64 bytes identical"). Deal 1 also shows its refusal history: first refused at byte 28, then released with the corrected document.
@@ -74,12 +74,12 @@ Signing happens in the terminal, not in the browser: there is no Adena integrati
 
 ## The four methods
 
-Package: `gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1` (chain `onyx-1`). Money is 6-decimal `ugnot`; expiry is block height, never timestamps.
+Package: `gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2` (chain `onyx-1`). Money is 6-decimal `ugnot`; expiry is block height, never timestamps.
 
 ### `Open` — lock funds and submit the buyer's hash
 
 ```bash
-gnokey maketx call KEY -pkgpath gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1 \
+gnokey maketx call KEY -pkgpath gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2 \
   -func Open -args "g1seller" -args "<64 lowercase hex>" -args "86400" \
   -send "5000000ugnot" -gas-fee 1000000ugnot -gas-wanted 5000000 \
   -broadcast -chainid onyx-1
@@ -90,20 +90,20 @@ Validates the hash (64 lowercase hex), the expiry (1–2,592,000 blocks), and th
 ### `Release` — pay the seller, or record a refusal
 
 ```bash
-gnokey maketx call KEY -pkgpath gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1 \
+gnokey maketx call KEY -pkgpath gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2 \
   -func Release -args "1" -args "<64 lowercase hex>" \
   -gas-fee 1000000ugnot -gas-wanted 5000000 \
   -broadcast -chainid onyx-1
 ```
 
-Only the buyer can release. On an exact match it pays the seller and returns `"released"`. On a mismatch it records the seller hash and the first differing byte on the deal, emits `ReleaseRefused`, and returns `"hashes differ at byte N"` — the transaction succeeds, so the refusal is on chain and visible in `Render`.
+Only the seller can release — the seller submits their hash and claims payment on a match. On an exact match it pays the seller and returns `"released"`. On a mismatch it records the seller hash and the first differing byte on the deal, emits `ReleaseRefused`, and returns `"hashes differ at byte N"` — the transaction succeeds, so the refusal is on chain and visible in `Render`.
 
 Why a return value and not an error: the first version of this realm recorded the refusal and then panicked. That passed `gno test`, but on Onyx a failed transaction has its writes reverted — the refused release left the deal untouched (`Awaiting`, seller hash "not submitted"). A transaction that fails cannot record why it failed, so the refusal is now an ordinary successful transaction. The superseded deployment and the on-chain proof are documented in [docs/evidence/m4-testnet.md](docs/evidence/m4-testnet.md).
 
 ### `Refund` — return the funds after expiry
 
 ```bash
-gnokey maketx call KEY -pkgpath gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1 \
+gnokey maketx call KEY -pkgpath gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2 \
   -func Refund -args "1" \
   -gas-fee 1000000ugnot -gas-wanted 5000000 \
   -broadcast -chainid onyx-1
@@ -115,7 +115,7 @@ Only the buyer, only after the expiry height has passed, only on a deal that is 
 
 ```bash
 gnokey query vm/qrender \
-  -data "gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1:/" \
+  -data "gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2:/" \
   -remote https://rpc.onyx.testnets.gno.land:443
 ```
 
@@ -131,18 +131,17 @@ gno lint ./...
 
 Requires Gno v1.8.1. Note the brief's `std.*` APIs do not exist in v1.8.1 — the realm uses `chain/banker`, `chain/runtime`, `chain/runtime/unsafe`, and `chain.Emit` instead.
 
-Deploying takes ~40M gas (`-gas-wanted 50000000`); the 5M in the getting-started docs fails. A fresh package takes ~2 minutes to become queryable after the deploy transaction. Packages are immutable at a path: a fix means a new path, which is why this deployment is `/v1`.
+Deploying takes ~43M gas (`-gas-wanted 50000000`); the 5M in the getting-started docs fails. A fresh package takes ~2 minutes to become queryable after the deploy transaction. Packages are immutable at a path: a fix means a new path, which is why this deployment is `/v2` (v1 had the buyer submit both hashes; v2 is seller-called).
 
 `scripts/demo.sh` reproduces the live-deal flow from scratch against a funded key.
 
 ## Limitations
 
 - Testnet only. Funds are test GNOT; nothing here is financial advice or a real escrow service.
-- The seller never signs: in this version the buyer submits the seller hash through `Release`. The seller is an address, not a signer.
 - No partial or milestone release, no disputes, no arbitration, no admin.
 - One currency (`ugnot`), one chain (Onyx testnet).
 - Gnoweb on Onyx serves the realm home page; its sub-paths (`/deal/<id>`, `/docs`) currently return "Package not found" in a browser — read those through `qrender` as shown above until that is fixed upstream.
-- A refused deal can be retried with a different hash, or refunded after expiry. There is no way to close a refused deal early.
+- A refused deal can be retried by the seller with a different hash, or refunded by the buyer after expiry. There is no way to close a refused deal early.
 
 ## License
 

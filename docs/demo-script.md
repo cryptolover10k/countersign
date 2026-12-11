@@ -5,7 +5,7 @@ the live realm on the Onyx testnet, the real transaction hashes, the real
 site. Nothing is mocked. If a shot cannot be filmed as written, film the
 terminal instead of faking it.
 
-- Live realm: https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v1
+- Live realm: https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2
 - Site: https://countersign.govmind.xyz
 - Repo: https://github.com/cryptolover10k/countersign
 - Evidence: `docs/evidence/m4-testnet.md` (every hash below is in it)
@@ -36,9 +36,9 @@ locking 5 GNOT. Cut to the realm home page: a new deal, Awaiting.
 
 ## Beat 3 — Match (0:25–0:50)
 
-On screen: terminal. The `Release` call with the identical hash. The output
+On screen: terminal. The seller's `Release` call with the identical hash. The output
 reads `("released" string)`. Cut to the deal page / receipt: "Released. Paid
-5 GNOT to the seller at height 1752077." Show the seller balance:
+5 GNOT to the seller at height 1793059." Show the seller balance:
 10,000,000 ugnot.
 
 > "Same document, same hash — sixty-four of sixty-four bytes identical. The
@@ -47,7 +47,7 @@ reads `("released" string)`. Cut to the deal page / receipt: "Released. Paid
 
 ## Beat 4 — Mismatch (0:50–1:15) — the most screen time
 
-On screen: terminal, then the deal page. Deal 2's `Release` with a hash
+On screen: terminal, then the deal page. The seller's `Release` for deal 2 with a hash
 changed at one byte. The output reads `("hashes differ at byte 10" string)`.
 Hold on the deal page:
 

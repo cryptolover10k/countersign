@@ -108,7 +108,7 @@ No release is possible for this pair.</pre>
   <p>The first version of this realm recorded the refusal and then panicked. That passed <code>gno test</code>, but on Onyx a failed transaction has its writes reverted — the refused release left the deal untouched. A transaction that fails cannot record why it failed, so the refusal is now an ordinary successful transaction. The superseded deployment and the on-chain proof are in the <a href="docs/evidence/m4-testnet.md">evidence file</a>.</p>
 
   <h2>Limitations</h2>
-  <p>Testnet only. The seller never signs: the buyer submits the seller hash through <code>Release</code>. No partial or milestone release, no disputes, no admin. One currency (<code>ugnot</code>), one chain (Onyx testnet). Gnoweb on Onyx serves the realm home page; its sub-paths currently return &ldquo;Package not found&rdquo; in a browser — read them through <code>qrender</code> until that is fixed upstream.</p>
+  <p>Testnet only. The seller must sign <code>Release</code> themselves; if they never act, the buyer can only refund after expiry. No partial or milestone release, no disputes, no admin. One currency (<code>ugnot</code>), one chain (Onyx testnet). Gnoweb on Onyx serves the realm home page; its sub-paths currently return &ldquo;Package not found&rdquo; in a browser — read them through <code>qrender</code> until that is fixed upstream.</p>
 
   <footer>
     <p>MIT licensed. Testnet only. Built with Gno v1.8.1; 23 tests, all passing. <a href="https://github.com/cryptolover10k/countersign">github.com/cryptolover10k/countersign</a></p>

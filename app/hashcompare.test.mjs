@@ -11,7 +11,7 @@ test('equal hashes match, 64 of 64 identical', () => {
   assert.equal(r.diff, -1);
   assert.equal(r.identical, 64);
   assert.equal(r.match, true);
-  assert.equal(r.label, '64 of 64 bytes identical');
+  assert.equal(r.label, 'all 64 hex characters match');
 });
 
 test('difference at index 0', () => {
@@ -26,17 +26,17 @@ test('difference at index 63', () => {
   assert.equal(compareHashes(A, b).identical, 63);
 });
 
-test('single-nibble difference (one bit) at byte 28', () => {
-  // Live deal 1 refusal: byte 28 differs by one nibble (0 -> 1).
+test('single-nibble difference (one bit) at character 28', () => {
+  // Live deal 1 refusal: character 28 differs by one nibble (0 -> 1).
   const wrong = A.slice(0, 28) + '1' + A.slice(29);
   const r = compareHashes(A, wrong);
   assert.equal(r.diff, 28);
   assert.equal(r.identical, 28);
-  assert.equal(r.label, '28 of 64 bytes identical');
-  assert.equal(r.ariaLabel, '28 of 64 bytes identical, first difference at byte 28');
+  assert.equal(r.label, 'first 28 of 64 hex characters match');
+  assert.equal(r.ariaLabel, 'first 28 of 64 hex characters match, fingerprints differ from character 28');
 });
 
-test('live deal 2 refusal differs at byte 10', () => {
+test('live deal 2 refusal: fingerprints differ from character 10', () => {
   const h2 = '8cea3d2949b7eba2ad0f68985c27690036a292a00f3200a80f478dca76e8d1ef';
   const wrong2 = '8cea3d294907eba2ad0f68985c27690036a292a00f3200a80f478dca76e8d1ef';
   const r = compareHashes(h2, wrong2);

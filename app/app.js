@@ -1,15 +1,36 @@
-// Countersign web app — read-only viewer over the live Onyx realm.
+// Countersign web app — read-only viewer over the live realm.
 // No wallet, no server: all state is read from the chain via the public
-// Onyx RPC (abci_query / vm/qrender). If the RPC is unreachable, the app
-// falls back to a labelled snapshot of the real v2 deals from Dec 12, 2026.
+// RPC (abci_query / vm/qrender). Defaults to mainnet, with an Onyx testnet
+// toggle. On Onyx, if the RPC is unreachable, the app falls back to a
+// labelled snapshot of the real v2 testnet deals from Dec 12, 2026; the
+// snapshot is never shown as mainnet data (seed tx hashes are Onyx-only).
 // Actions are copy-paste gnokey commands (UI-UX.md §9 allowed cut: no Adena).
 import { compareHashes } from './hashcompare.js';
 
 const PKGPATH = 'gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2';
-const RPC = 'https://rpc.onyx.testnets.gno.land:443';
-const GNOWEB = 'https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2';
-const CHAIN_ID = 'onyx-1';
-const SEED_HEIGHT = 1793075; // height at the last verified check, Dec 12 2026
+const NETWORKS = {
+  mainnet: {
+    label: 'Mainnet',
+    rpc: 'https://rpc.gno.land',
+    remote: 'https://rpc.gno.land:443',
+    chainId: 'gnoland-1',
+    gnoweb: 'https://gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2',
+    gasFee: '10000ugnot',
+    seed: false,
+    evidence: 'docs/evidence/mainnet.md',
+  },
+  onyx: {
+    label: 'Onyx testnet',
+    rpc: 'https://rpc.onyx.testnets.gno.land:443',
+    remote: 'https://rpc.onyx.testnets.gno.land:443',
+    chainId: 'onyx-1',
+    gnoweb: 'https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2',
+    gasFee: '1000000ugnot',
+    seed: true,
+    evidence: 'docs/evidence/m4-testnet.md',
+  },
+};
+const SEED_HEIGHT = 1793075; // Onyx height at the last verified check, Dec 12 2026
 
 // Seeded snapshot of the real live deals (docs/evidence/m4-testnet.md).
 // Used when the RPC is unreachable, and as the source of transaction hashes
@@ -72,9 +93,9 @@ async function fetchTimeout(url, ms = 8000) {
   return fetch(url, { signal: AbortSignal.timeout(ms) });
 }
 
-async function rpcRender(path) {
+async function rpcRender(net, path) {
   const data = '0x' + hexEncode(`${PKGPATH}:${path}`);
-  const res = await fetchTimeout(`${RPC}/abci_query?path=vm/qrender&data=${data}`);
+  const res = await fetchTimeout(`${net.rpc}/abci_query?path=vm/qrender&data=${data}`);
   if (!res.ok) throw new Error(`RPC HTTP ${res.status}`);
   const json = await res.json();
   const base = json?.result?.response?.ResponseBase;
@@ -82,8 +103,8 @@ async function rpcRender(path) {
   return new TextDecoder().decode(Uint8Array.from(atob(base.Data), (c) => c.charCodeAt(0)));
 }
 
-async function rpcHeight() {
-  const res = await fetchTimeout(`${RPC}/status`);
+async function rpcHeight(net) {
+  const res = await fetchTimeout(`${net.rpc}/status`);
   if (!res.ok) throw new Error(`RPC HTTP ${res.status}`);
   const json = await res.json();
   return parseInt(json.result.sync_info.latest_block_height, 10);
@@ -120,23 +141,30 @@ function parseDeal(md) {
   };
 }
 
-async function loadDeals() {
-  // Live first; fall back per-deal to the seed, and wholly to the seed on failure.
-  const home = await rpcRender('/');
+async function loadDeals(net) {
+  // Live first. Seed merge/fallback only on the network the seed came from
+  // (Onyx): mainnet deal IDs would collide with seed IDs and corrupt the
+  // Onyx tx hashes the seed supplies. An empty mainnet deal list is a
+  // legitimate live result, not a failure.
+  const home = await rpcRender(net, '/');
   const rows = parseHome(home);
-  if (!rows.length) throw new Error('no deals in home render');
+  if (!rows.length && net.seed) throw new Error('no deals in home render');
   const deals = [];
   for (const row of rows) {
     try {
-      const d = parseDeal(await rpcRender(`/deal/${row.id}`));
+      const d = parseDeal(await rpcRender(net, `/deal/${row.id}`));
+      if (!net.seed) {
+        deals.push({ ...d, id: row.id, amountUgnot: null });
+        continue;
+      }
       const seed = SEED_BY_ID[row.id] || {};
       const merged = { ...seed, ...d, id: row.id, amountUgnot: seed.amountUgnot ?? null };
       // The live parse only knows firstDiff for refused deals; for a released
-      // deal the refusal history (hash + byte) comes from the seed, so keep it.
+      // deal the refusal history (hash + character) comes from the seed.
       if (merged.kind !== 'refused' && seed.firstDiff != null) merged.firstDiff = seed.firstDiff;
       deals.push(merged);
     } catch {
-      if (SEED_BY_ID[row.id]) deals.push(SEED_BY_ID[row.id]);
+      if (net.seed && SEED_BY_ID[row.id]) deals.push(SEED_BY_ID[row.id]);
     }
   }
   return deals.sort((a, b) => b.id - a.id);
@@ -147,7 +175,7 @@ async function loadDeals() {
 const shortAddr = (a) => (a && a.length > 8 ? a.slice(0, 5) + '…' : a || '—');
 const fmtUgnot = (u) => (u == null ? '' : `${(u / 1e6).toString().replace(/\.?0+$/, '')} GNOT`);
 
-// Block time on Onyx measures ~14s; expiry countdowns are approximate.
+// Block time measures ~14s on Onyx; countdowns are approximate on both networks.
 function fmtExpiry(expiryHeight, height) {
   const remaining = expiryHeight - height;
   if (remaining <= 0) return { text: 'expired', alert: true };
@@ -158,7 +186,7 @@ function fmtExpiry(expiryHeight, height) {
 }
 
 function chip(d) {
-  const label = d.kind === 'refused' ? `Refused at byte ${d.firstDiff}` : d.status;
+  const label = d.kind === 'refused' ? `Refused at character ${d.firstDiff}` : d.status;
   return `<span class="chip ${d.kind}">${label}</span>`;
 }
 
@@ -171,14 +199,15 @@ function cmdBlock(text) {
 }
 
 function gnokeyCmd(func, args, send) {
+  const net = NETWORKS[state.network];
   const lines = [
     `gnokey maketx call YOUR_KEY -pkgpath ${PKGPATH} \\`,
     `  -func ${func}${args.map((a) => ` -args "${a}"`).join('')} \\`,
   ];
   if (send) lines[1] += ` \\`;
   if (send) lines.push(`  -send "${send}" \\`);
-  lines.push(`  -gas-fee 1000000ugnot -gas-wanted 5000000 \\`);
-  lines.push(`  -broadcast -chainid ${CHAIN_ID} -remote ${RPC}`);
+  lines.push(`  -gas-fee ${net.gasFee} -gas-wanted 5000000 \\`);
+  lines.push(`  -broadcast -chainid ${net.chainId} -remote ${net.remote}`);
   return lines.join('\n');
 }
 
@@ -189,41 +218,69 @@ function compareHTML(buyerHash, sellerHash) {
     .join(' ')}</span></div>`;
   const verdict = r.match
     ? `<div class="verdict match">MATCH · ${r.label}</div>`
-    : `<div class="verdict mismatch">MISMATCH · ${r.label} · first difference at byte ${r.diff}</div>`;
+    : `<div class="verdict mismatch">MISMATCH · ${r.label} · fingerprints differ from character ${r.diff}</div>`;
   return `<div class="compare" role="img" aria-label="${r.ariaLabel}">${row('Buyer', r.aGroups, r.diff)}${row('Seller', r.bGroups, r.diff)}${verdict}</div>`;
 }
 
 // ---------- state ----------
 
-const state = { deals: null, live: false, height: SEED_HEIGHT, loading: true };
+const state = { deals: null, live: false, height: 0, loading: true, network: 'mainnet', fellBack: false };
 const app = document.getElementById('app');
 const netBadge = document.getElementById('net-status');
 
-async function init() {
-  try {
-    const [deals, height] = await Promise.all([
-      loadDeals().catch(() => null),
-      rpcHeight().catch(() => SEED_HEIGHT),
-    ]);
-    if (deals) {
-      state.deals = deals;
-      state.live = true;
-    } else {
-      state.deals = SEED.slice().sort((a, b) => b.id - a.id);
-      state.live = false;
-    }
+async function init(network = 'mainnet', allowFallback = true) {
+  state.network = network;
+  state.loading = true;
+  state.fellBack = false;
+  netBadge.textContent = 'Reading the realm…';
+  netBadge.className = 'badge';
+  document.querySelectorAll('[data-network]').forEach((b) =>
+    b.classList.toggle('active', b.dataset.network === network));
+  render();
+  const net = NETWORKS[network];
+  const [deals, height] = await Promise.all([
+    loadDeals(net).catch(() => null),
+    rpcHeight(net).catch(() => (net.seed ? SEED_HEIGHT : 0)),
+  ]);
+  if (deals) {
+    state.deals = deals;
+    state.live = true;
     state.height = height;
-  } catch {
+  } else if (network === 'mainnet' && allowFallback) {
+    // Mainnet unreadable (e.g. package still enabling): show Onyx live,
+    // clearly badged, rather than an empty viewer. The toggle stays live.
+    await init('onyx', false);
+    state.fellBack = true;
+    updateBadge();
+    return;
+  } else if (net.seed) {
     state.deals = SEED.slice().sort((a, b) => b.id - a.id);
     state.live = false;
+    state.height = SEED_HEIGHT;
+  } else {
+    state.deals = [];
+    state.live = false;
+    state.height = height;
   }
   state.loading = false;
-  netBadge.textContent = state.live
-    ? `Live · Onyx testnet · height ${state.height.toLocaleString()}`
-    : `Snapshot · Dec 12, 2026 · live data unavailable`;
-  netBadge.className = 'badge ' + (state.live ? 'live' : 'snap');
+  updateBadge();
   render();
 }
+
+function updateBadge() {
+  const net = NETWORKS[state.network];
+  netBadge.textContent = state.live
+    ? `Live · ${net.label} · height ${state.height.toLocaleString()}${state.fellBack ? ' · mainnet unavailable' : ''}`
+    : net.seed
+      ? 'Snapshot · Dec 12, 2026 · live data unavailable'
+      : `${net.label} · live data unavailable`;
+  netBadge.className = 'badge ' + (state.live ? 'live' : 'snap');
+}
+
+document.querySelectorAll('[data-network]').forEach((b) =>
+  b.addEventListener('click', () => {
+    if (b.dataset.network !== state.network) init(b.dataset.network, false);
+  }));
 
 function route() {
   const h = location.hash.replace(/^#/, '');
@@ -264,18 +321,18 @@ function renderList() {
     <div class="card" style="padding:0; overflow:hidden;">
       <table class="deals">
         <thead><tr><th>#</th><th>Counterparty</th><th class="amount">Amount</th><th>Status</th><th>Expires</th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="5" class="empty">No deals yet. Open one and lock the funds.</td></tr>'}</tbody>
+        <tbody>${rows || `<tr><td colspan="5" class="empty">${state.live ? 'No deals yet on this network. Open one and lock the funds.' : 'Live data unavailable on this network right now.'}</td></tr>`}</tbody>
       </table>
     </div>
     <div class="btn-row" style="justify-content:flex-start;"><a class="btn" href="#/deals/new">Open a deal</a></div>
-    <p class="small">Realm: <span class="mono">${PKGPATH}</span> · <a href="${GNOWEB}" target="_blank" rel="noopener">view on gnoweb</a></p>`;
+    <p class="small">Realm: <span class="mono">${PKGPATH}</span> on ${NETWORKS[state.network].label} · <a href="${NETWORKS[state.network].gnoweb}" target="_blank" rel="noopener">view on gnoweb</a></p>`;
   app.querySelectorAll('tr.row').forEach((tr) => tr.addEventListener('click', () => { location.hash = tr.dataset.href; }));
 }
 
 function renderNew() {
   app.innerHTML = `
     <h1>Open a deal</h1>
-    <p class="lede">Lock funds until the counterparty document matches yours byte for byte.</p>
+    <p class="lede">Lock funds until the counterparty document fingerprint matches yours exactly.</p>
     <div class="card">
       <label class="field" for="amount">Amount (GNOT)</label>
       <input type="number" id="amount" min="0.000001" step="0.000001" placeholder="120" inputmode="decimal">
@@ -336,7 +393,9 @@ function renderNew() {
       <div class="card">
         <h3>Open ${amountVal} GNOT?</h3>
         <p>This locks <strong>${amountVal} GNOT</strong> in the realm until the seller is paid or you refund after expiry. It cannot be undone.</p>
-        <p class="small">This viewer is read-only — signing happens in your terminal. Fund your key first at <a href="https://faucet.gno.land" target="_blank" rel="noopener">faucet.gno.land</a> (100 GNOT per claim), then run:</p>
+        ${state.network === 'onyx'
+          ? '<p class="small">This viewer is read-only — signing happens in your terminal. Fund your key first at <a href="https://faucet.gno.land" target="_blank" rel="noopener">faucet.gno.land</a> (100 GNOT per claim), then run:</p>'
+          : '<p class="small">This viewer is read-only — signing happens in your terminal. This is mainnet: the command spends real GNOT from your key. Check the amount, then run:</p>'}
         ${cmdBlock(cmd)}
         <p class="small">Replace <span class="mono">YOUR_KEY</span> with your gnokey key name.</p>
       </div>`;
@@ -355,7 +414,7 @@ function renderDeal(id) {
       : `${d.amount} locked until block ${d.expiryHeight.toLocaleString()} (${exp.text}).`;
   const statusLine = {
     awaiting: 'Awaiting second document',
-    refused: `Refused at byte ${d.firstDiff}`,
+    refused: `Refused — fingerprints differ from character ${d.firstDiff}`,
     released: 'Released',
     refunded: 'Refunded',
   }[d.kind] || d.status;
@@ -372,7 +431,7 @@ function renderDeal(id) {
       + `<p>No release is possible for this pair. The seller can submit a corrected document; the buyer can refund after expiry.</p>`;
   } else if (d.kind === 'released') {
     body = compareHTML(d.buyerHash, d.sellerHash)
-      + (d.refusedHash ? `<p class="small">This deal was first refused at byte ${d.firstDiff} — the seller hash below did not match — then released with the corrected document.</p>` + compareHTML(d.buyerHash, d.refusedHash) : '');
+      + (d.refusedHash ? `<p class="small">This deal was first refused, the fingerprints differing from character ${d.firstDiff} — the seller hash below did not match — then released with the corrected document.</p>` + compareHTML(d.buyerHash, d.refusedHash) : '');
   } else {
     body = `<div class="hashplate">
       <div class="plate"><h4>Your document</h4><div class="hash">${d.buyerHash}</div></div>
@@ -385,7 +444,7 @@ function renderDeal(id) {
     actions = `
     <h2>Submit the counterparty document</h2>
     <div class="card">
-      <p class="small">Paste the SHA-256 of the delivered document. If it matches the buyer's hash byte for byte, the seller is paid; if not, the refusal is recorded with the first differing byte.</p>
+      <p class="small">Paste the SHA-256 of the delivered document. If it matches the buyer's hash exactly, the seller is paid; if not, the refusal is recorded with both fingerprints and the first character where they differ.</p>
       <label class="field" for="seller-hash">Document hash (64 hex characters)</label>
       <input type="text" id="seller-hash" class="mono" placeholder="a3f1…64chars" autocomplete="off" maxlength="64">
       <div class="err-text" id="hash-err"></div>
@@ -427,7 +486,7 @@ function renderDeal(id) {
       document.getElementById('release-panel').innerHTML = `
         <div class="card" style="margin-top:16px;">
           <h3>Release ${d.amount}?</h3>
-          <p>This sends the locked amount to <span class="mono">${d.seller}</span> and closes the deal. It cannot be undone. If the hash differs, no money moves and the refusal is recorded with the first differing byte.</p>
+          <p>This sends the locked amount to <span class="mono">${d.seller}</span> and closes the deal. It cannot be undone. If the hash differs, no money moves and the refusal is recorded with both fingerprints and the first character where they differ.</p>
           ${cmdBlock(cmd)}
           <p class="small">Replace <span class="mono">YOUR_KEY</span> with the seller's gnokey key name.</p>
         </div>`;
@@ -467,7 +526,7 @@ function renderReceipt(id) {
           <dt>Buyer hash</dt><dd class="mono">${d.buyerHash}</dd>
           ${d.sellerHash ? `<dt>Seller hash</dt><dd class="mono">${d.sellerHash}</dd>` : ''}
           <dt>Block height</dt><dd class="mono">${settled.height ? settled.height.toLocaleString() : '—'}</dd>
-          <dt>Transaction</dt><dd class="mono">${settled.tx || 'see docs/evidence/m4-testnet.md'}</dd>
+          <dt>Transaction</dt><dd class="mono">${settled.tx || `see ${NETWORKS[state.network].evidence}`}</dd>
         </dl>
         <p class="seal-line settled">Settled. This deal is closed.</p>
       </div>

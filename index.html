@@ -40,15 +40,16 @@
     <p class="links">
       <a href="app/">Open the viewer</a>
       <a href="docs/evidence/demo-video.mp4">Watch the demo (80s)</a>
+      <a href="https://gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2">Live realm on mainnet</a>
       <a href="https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2">Live realm on Onyx testnet</a>
       <a href="https://github.com/cryptolover10k/countersign">GitHub</a>
       <a href="docs/evidence/m4-testnet.md">Testnet evidence</a>
     </p>
   </header>
 
-  <p>A buyer opens a deal, locks funds, and submits the SHA-256 hash of their document. The seller then submits the hash of the document they delivered through <code>Release</code>; payment is released only if it is byte-identical to the buyer's hash. If the hashes differ, nothing moves — and the refusal is recorded on chain, naming the exact byte where the two documents diverge. If no match ever comes, the buyer can refund after expiry.</p>
+  <p>A buyer opens a deal, locks funds, and submits the SHA-256 hash of their document. The seller then submits the hash of the document they delivered through <code>Release</code>; payment is released only if it matches the buyer's hash exactly. If the hashes differ, nothing moves — and the refusal is recorded on chain with both fingerprints and the first character where they differ. That position proves the fingerprints differ and leaves a permanent, public record of why it didn't pay; it does not locate the change in the document, because changing one byte anywhere in a document scrambles the whole SHA-256 fingerprint. If no match ever comes, the buyer can refund after expiry.</p>
 
-  <p><a href="app/">Open the viewer</a> to see the live deals with the byte comparison — it reads the realm straight from the chain, no wallet needed. It hashes your document in the browser and gives you the <code>gnokey</code> command to open a deal.</p>
+  <p><a href="app/">Open the viewer</a> to see the live deals with the fingerprint comparison — it reads mainnet by default, with an Onyx testnet toggle, straight from the chain, no wallet needed. It hashes your document in the browser and gives you the <code>gnokey</code> command to open a deal.</p>
 
   <h2>The refusal</h2>
   <figure>
@@ -62,12 +63,13 @@
 
 Buyer and seller are identical for the first 10 bytes, then diverge.
 No release is possible for this pair.</pre>
+  <p class="muted">Wording note: the realm's own strings say &ldquo;byte&rdquo;, but the number is the index of the first differing hex character in the two 64-character fingerprints. It proves the fingerprints differ; it does not locate the change in the document. I quote the realm exactly and say &ldquo;character&rdquo; in my own words.</p>
 
-  <h2>Live deals</h2>
+  <h2>Live deals (Onyx testnet)</h2>
   <table>
     <tr><th>Deal</th><th>Amount</th><th>State</th><th>Proof</th></tr>
-    <tr><td>1</td><td>5 GNOT</td><td>Released — refused first at byte 28, then paid</td><td class="mono">2uWw/ARaV34cVh6Y83eutSqCbMvSOmyrIr9l2DJz3Is=<br>UOygsmhQUZVvBVjJb5DU3tyizqmIFVHG7km+H4lsrOE=</td></tr>
-    <tr><td>2</td><td>5 GNOT</td><td>Refused at byte 10 (standing)</td><td class="mono">+9Hh3nnNcxWtZ7tvHKa5KQ26+b7zfL8qyoMwiPZWH8M=</td></tr>
+    <tr><td>1</td><td>5 GNOT</td><td>Released — first refused (fingerprints differ from character 28), then paid</td><td class="mono">2uWw/ARaV34cVh6Y83eutSqCbMvSOmyrIr9l2DJz3Is=<br>UOygsmhQUZVvBVjJb5DU3tyizqmIFVHG7km+H4lsrOE=</td></tr>
+    <tr><td>2</td><td>5 GNOT</td><td>Refused — fingerprints differ from character 10 (standing)</td><td class="mono">+9Hh3nnNcxWtZ7tvHKa5KQ26+b7zfL8qyoMwiPZWH8M=</td></tr>
     <tr><td>3</td><td>5 GNOT</td><td>Awaiting</td><td class="mono">21lxWg3CTJeZVMfW4ALpdiMZE/W+joHKfwv2srDR66I=</td></tr>
     <tr><td>4</td><td>1 GNOT</td><td>Refunded after expiry</td><td class="mono">fvMsuZyhrRWKjUhg4h5zYAzIeSuffpEhPxXQciNCmUA=</td></tr>
   </table>
@@ -77,7 +79,7 @@ No release is possible for this pair.</pre>
   <p>This site is read-only — there is no wallet button, so you cannot transact from the browser. That is deliberate: a working read-only viewer plus copy-paste commands beats a broken write path. To verify the build:</p>
   <ol>
     <li><strong>Read the live state, no setup.</strong> <a href="app/">Open the viewer</a> or the <a href="https://onyx.testnets.gno.land/r/g1md3dajjctt74kwahhnl6l475g328jws4zdexup/countersign/v2">live realm</a> — the four deals and their states are on chain.</li>
-    <li><strong>Run the whole flow from scratch, one command, no faucet.</strong> <code>bash scripts/demo.sh</code> (in the <a href="https://github.com/cryptolover10k/countersign">repo</a>) starts a local chain, deploys the realm, opens three deals, releases one, refuses one at byte 28, and reads Render back. It exits 0 and prints every transaction hash.</li>
+    <li><strong>Run the whole flow from scratch, one command, no faucet.</strong> <code>bash scripts/demo.sh</code> (in the <a href="https://github.com/cryptolover10k/countersign">repo</a>) starts a local chain, deploys the realm, opens three deals, releases one, refuses one (fingerprints differing from character 28), and reads Render back. It exits 0 and prints every transaction hash.</li>
     <li><strong>Run the tests.</strong> <code>gno test ./...</code> in <code>realm/countersign</code> — 23 tests, all passing. <code>node --test app/hashcompare.test.mjs</code> — 7 tests.</li>
     <li><strong>Transact on testnet yourself.</strong> Fund a key at <a href="https://faucet.gno.land">faucet.gno.land</a>, then use the copy-paste <code>gnokey</code> commands in the repo README under “The four methods”.</li>
   </ol>
@@ -89,7 +91,7 @@ No release is possible for this pair.</pre>
   </div>
   <div class="method">
     <h3><code>Release</code></h3>
-    <p>Only the seller — the seller submits their hash and claims payment on a match. An exact match pays the seller and returns <code>"released"</code>. A mismatch records the seller hash and the first differing byte, emits <code>ReleaseRefused</code>, and returns <code>"hashes differ at byte N"</code>. The transaction succeeds, so the refusal is on chain.</p>
+    <p>Only the seller — the seller submits their hash and claims payment on a match. An exact match pays the seller and returns <code>"released"</code>. A mismatch records the seller hash and the first differing character position of the two fingerprints, emits <code>ReleaseRefused</code>, and returns <code>"hashes differ at byte N"</code> (the realm's string says &ldquo;byte&rdquo;; N is a hex character index). The transaction succeeds, so the refusal is on chain.</p>
   </div>
   <div class="method">
     <h3><code>Refund</code></h3>
@@ -108,10 +110,11 @@ No release is possible for this pair.</pre>
   <p>The first version of this realm recorded the refusal and then panicked. That passed <code>gno test</code>, but on Onyx a failed transaction has its writes reverted — the refused release left the deal untouched. A transaction that fails cannot record why it failed, so the refusal is now an ordinary successful transaction. The superseded deployment and the on-chain proof are in the <a href="docs/evidence/m4-testnet.md">evidence file</a>.</p>
 
   <h2>Limitations</h2>
-  <p>Testnet only. The seller must sign <code>Release</code> themselves; if they never act, the buyer can only refund after expiry. No partial or milestone release, no disputes, no admin. One currency (<code>ugnot</code>), one chain (Onyx testnet). Gnoweb on Onyx serves the realm home page; its sub-paths currently return &ldquo;Package not found&rdquo; in a browser — read them through <code>qrender</code> until that is fixed upstream.</p>
+  <p>The buyer's hash is public, so <code>Release</code> proves the seller <em>submitted</em> the agreed fingerprint, not that they <em>hold</em> the document. Countersign certifies agreement on one exact document; it does not verify delivery. v3 fixes this with a hash-of-hash commitment.</p>
+  <p>Live on mainnet and the Onyx testnet with the same v2 code; mainnet amounts are real GNOT. The seller must sign <code>Release</code> themselves; if they never act, the buyer can only refund after expiry. No partial or milestone release, no disputes, no admin. One currency (<code>ugnot</code>). Gnoweb on Onyx serves the realm home page; its sub-paths currently return &ldquo;Package not found&rdquo; in a browser — read them through <code>qrender</code> until that is fixed upstream.</p>
 
   <footer>
-    <p>MIT licensed. Testnet only. Built with Gno v1.8.1; 23 tests, all passing. <a href="https://github.com/cryptolover10k/countersign">github.com/cryptolover10k/countersign</a></p>
+    <p>MIT licensed. Live on mainnet and the Onyx testnet. Built with Gno v1.8.1; 23 tests, all passing. <a href="https://github.com/cryptolover10k/countersign">github.com/cryptolover10k/countersign</a></p>
   </footer>
 </main>
 </body>

@@ -16,19 +16,19 @@ document.
 
 5
 00:00:12,833 --> 00:00:16,353
-Refused. The documents differ at byte ten.
+Refused. The fingerprints differ from character ten.
 
 6
 00:00:17,033 --> 00:00:21,222
-Buyer and seller are identical for the first ten bytes, then
+Buyer and seller are identical for the first ten characters,
 
 7
 00:00:21,222 --> 00:00:24,433
-diverge. No release is possible for this pair.
+then differ. No release is possible for this pair.
 
 8
 00:00:25,100 --> 00:00:30,122
-Same document, same hash — sixty-four of sixty-four bytes identical.
+Same document, same hash — all sixty-four hex characters match.
 
 9
 00:00:30,122 --> 00:00:33,740
@@ -40,11 +40,11 @@ The receipt is on screen: five GNOT, paid, settled, and closed.
 
 11
 00:00:40,333 --> 00:00:45,279
-This is the whole product. Not "not released" — refused, at byte
+This is the whole product. Not "not released" — refused,
 
 12
 00:00:45,279 --> 00:00:49,992
-ten, on chain, with the seller's hash right there next to the
+fingerprints differing from character ten, on chain, with the seller's hash right there next to the
 
 13
 00:00:49,992 --> 00:00:53,933
